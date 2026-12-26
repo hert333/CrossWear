@@ -264,9 +264,6 @@ function openProduct(id, variantIndex = 0) {
 function renderProductDialog() {
   const product = selectedProduct;
   const variant = product.variants[selectedVariantIndex];
-  const colorPreviewNotice = variant.image?.startsWith(COLOR_PREVIEWS)
-    ? `<p class="preview-note">This is a color preview. Small print may look unclear here; see the main photo for the print details.</p>`
-    : "";
   const photoVariant = variant.image ? variant : product.variants.find((item) => item.image) || firstVariant(product);
   const colorOptions = product.variants.map((item, index) => `
     <button class="dialog-color ${index === selectedVariantIndex ? "is-selected" : ""}" type="button" data-dialog-variant="${index}" aria-pressed="${index === selectedVariantIndex}">${item.name}</button>
@@ -287,7 +284,7 @@ function renderProductDialog() {
       <p class="dialog-reference">${product.reference}</p>
       <p class="dialog-price">${formatPrice(PRICE)}</p>
       <p class="dialog-description">${product.description}</p>
-      ${artworkNotice}${colorPreviewNotice}${previewNotice}
+      ${artworkNotice}${previewNotice}
       <span class="form-label">Color · <span id="selected-color-name">${variant.name}</span></span>
       <div class="dialog-swatches">${colorOptions}</div>
       <div class="dialog-options">
@@ -299,6 +296,11 @@ function renderProductDialog() {
       <p class="dialog-footnote">Sizes M–3XL. Kigali delivery costs extra; we’ll confirm the fee before ordering.</p>
     </div>
   `;
+
+  if (variant.image?.startsWith(COLOR_PREVIEWS)) {
+    dialogContent.querySelector(".dialog-description").insertAdjacentHTML("afterend",
+      '<p class="preview-note">This is a color preview. Small print may look unclear here; see the main photo for the print details.</p>');
+  }
 }
 
 function updateBagCount() {
