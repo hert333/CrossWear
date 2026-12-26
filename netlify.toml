@@ -9,11 +9,13 @@
 # Netlify already sends Strict-Transport-Security, so it is not repeated here.
 # The sha256 value allows the one-line theme script in the <head> of index.html,
 # privacy.html, terms.html and 404.html. If that line changes, the hash must too.
+# The second sha256 and app.netlify.com are for the "Powered by Netlify" badge that the free
+# plan adds. If Netlify updates the badge it may stop showing until that hash is updated.
 # identity.netlify.com is the admin sign-in widget. blob: is the admin photo preview.
 [[headers]]
   for = "/*"
   [headers.values]
-    Content-Security-Policy = "default-src 'self'; script-src 'self' 'sha256-Zv0pczZHnEyJskPWpw61yLnANZy//6KOMhWjVde7SOo=' https://identity.netlify.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
+    Content-Security-Policy = "default-src 'self'; script-src 'self' 'sha256-Zv0pczZHnEyJskPWpw61yLnANZy//6KOMhWjVde7SOo=' 'sha256-BkKP2XO6WOEc3kXOiLr2ZoY83hamalKjPY9xBcbXVuw=' https://identity.netlify.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://app.netlify.com; frame-ancestors 'none'; upgrade-insecure-requests"
     X-Content-Type-Options = "nosniff"
     X-Frame-Options = "DENY"
     Referrer-Policy = "strict-origin-when-cross-origin"
