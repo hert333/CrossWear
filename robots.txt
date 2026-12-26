@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://crosswear.netlify.app/sitemap.xml

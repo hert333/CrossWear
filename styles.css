@@ -131,6 +131,16 @@ h1, h2, h3, p { margin-top: 0; }
 .footer-brand { display: inline-flex; width: 103px; }
 .footer-brand img { width: 100%; height: auto; }
 .site-footer p, .site-footer > span { margin: 0; color: var(--muted); font-size: 10px; letter-spacing: .05em; }
+.footer-links { display: flex; gap: 20px; font-size: 12px; }
+
+.legal-page { max-width: 720px; margin: 0 auto; padding: 64px 22px 90px; font-size: 16px; line-height: 1.7; }
+.legal-page .eyebrow { color: var(--red); }
+.legal-page h1 { font-family: var(--display); font-size: clamp(36px, 6vw, 56px); letter-spacing: -.06em; line-height: 1.05; }
+.legal-page h2 { margin: 38px 0 10px; font-family: var(--display); font-size: 21px; letter-spacing: -.03em; }
+.legal-page li { margin-bottom: 10px; }
+.legal-page mark, .draft-note { color: #66470a; background: #f2e7c9; }
+.draft-note { padding: 14px 16px; }
+.not-found { min-height: 55vh; }
 
 dialog { padding: 0; color: var(--ink); border: 0; background: var(--paper); box-shadow: 0 22px 90px rgba(0,0,0,.26); }
 dialog::backdrop { background: rgba(17,17,17,.62); backdrop-filter: blur(3px); }
@@ -185,7 +195,7 @@ dialog::backdrop { background: rgba(17,17,17,.62); backdrop-filter: blur(3px); }
 :root[data-theme="dark"] .button-dark { background: var(--red); }
 :root[data-theme="dark"] .button-dark:hover:not(:disabled) { background: #e01820; }
 :root[data-theme="dark"] .promise-band { background: #202225; }
-:root[data-theme="dark"] .artwork-note { color: #f3dda2; background: #3b321d; }
+:root[data-theme="dark"] .artwork-note, :root[data-theme="dark"] .legal-page mark, :root[data-theme="dark"] .draft-note { color: #f3dda2; background: #3b321d; }
 :root[data-theme="dark"] .variant-swatch { border-color: rgba(255,255,255,.35); }
 
 @media (max-width: 1050px) {
