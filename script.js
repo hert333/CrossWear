@@ -1,7 +1,12 @@
 // WhatsApp destination supplied for CrossWear. Keep country code and digits only.
 const WHATSAPP_NUMBER = "250726545064";
-const PRICE = 15000;
+// Every size and the price limits the catalog accepts (see netlify/functions/catalog.mjs).
 const SIZES = ["M", "L", "XL", "2XL", "3XL"];
+const MIN_PRICE = 1000;
+const MAX_PRICE = 10000000;
+// Used when a design has no valid price or sizes; the published catalog can replace these.
+let defaultPrice = 15000;
+let defaultSizes = SIZES;
 const COLOR_HEX = {
   Black: "#151515", White: "#fffdf8", "Navy Blue": "#172c50", Beige: "#d8c09c",
   "Olive Green": "#59653b", Gray: "#a8a8a6", "Sky Blue": "#78bfe9", "Light Blue": "#8ebce3",
@@ -204,6 +209,28 @@ themeToggle.addEventListener("click", () => {
 applyTheme(document.documentElement.dataset.theme === "dark" ? "dark" : "light", false);
 
 const formatPrice = (amount) => `${amount.toLocaleString("en-US")} RWF`;
+const listSizes = (sizes) => new Intl.ListFormat("en-GB").format(sizes);
+
+function validPrice(value) {
+  const price = Number(value);
+  return Number.isSafeInteger(price) && price >= MIN_PRICE && price <= MAX_PRICE ? price : null;
+}
+
+function validSizes(value) {
+  const sizes = Array.isArray(value) ? SIZES.filter((size) => value.includes(size)) : [];
+  return sizes.length ? sizes : null;
+}
+
+const priceOf = (product) => validPrice(product.price) ?? defaultPrice;
+const sizesOf = (product) => validSizes(product.sizes) ?? defaultSizes;
+const bagSubtotal = () => bag.reduce((total, item) => total + priceOf(item.product) * item.quantity, 0);
+
+function escapeHtml(value) {
+  return String(value ?? "").replace(/[&<>"']/g, (character) => (
+    { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[character]
+  ));
+}
+
 const firstVariant = (product) => product.variants[0];
 const whatsAppLink = (message) => `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
 
@@ -223,20 +250,20 @@ function renderProducts() {
     const previewImage = variant.image || product.variants.find((item) => item.image)?.image;
     const tag = product.artworkPending ? "Artwork update" : product.isNew ? "New design" : "";
     const swatches = product.variants.map((item, index) => `
-      <button class="variant-swatch" type="button" data-card-variant="${index}" title="${item.name}" aria-label="Show ${item.name}" aria-pressed="${index === 0}" style="background:${item.hex}"></button>
+      <button class="variant-swatch" type="button" data-card-variant="${index}" title="${escapeHtml(item.name)}" aria-label="Show ${escapeHtml(item.name)}" aria-pressed="${index === 0}" style="background:${escapeHtml(item.hex)}"></button>
     `).join("");
     return `
-      <article class="product-card" data-id="${product.id}" data-layout="${product.layout}">
-        <button class="product-image-wrap" type="button" data-open-product="${product.id}" aria-label="View ${product.title}">
+      <article class="product-card" data-id="${escapeHtml(product.id)}" data-layout="${escapeHtml(product.layout)}">
+        <button class="product-image-wrap" type="button" data-open-product="${escapeHtml(product.id)}" aria-label="View ${escapeHtml(product.title)}">
           ${tag ? `<span class="product-tag">${tag}</span>` : ""}
-          <img class="product-image" src="${previewImage}" alt="${variant.alt || `Current ${product.title} mockup; color previews are being added`}" loading="lazy">
+          <img class="product-image" src="${escapeHtml(previewImage)}" alt="${escapeHtml(variant.alt || `Current ${product.title} mockup; color previews are being added`)}" loading="lazy">
           <span class="quick-view" aria-hidden="true">↗</span>
         </button>
         <div class="product-meta">
-          <div><h3 class="product-title">${product.title}</h3><p class="product-reference">${product.reference}</p></div>
-          <p class="product-price">${formatPrice(PRICE)}</p>
+          <div><h3 class="product-title">${escapeHtml(product.title)}</h3><p class="product-reference">${escapeHtml(product.reference)}</p></div>
+          <p class="product-price">${formatPrice(priceOf(product))}</p>
         </div>
-        <div class="variant-row" aria-label="Available colors">${swatches}<span class="variant-label">${product.variants.length === 1 ? variant.name : `${product.variants.length} colors available`}</span></div>
+        <div class="variant-row" aria-label="Available colors">${swatches}<span class="variant-label">${product.variants.length === 1 ? escapeHtml(variant.name) : `${product.variants.length} colors available`}</span></div>
       </article>
     `;
   }).join("");
@@ -247,7 +274,7 @@ function openProduct(id, variantIndex = 0) {
   if (!product) return;
   selectedProduct = product;
   selectedVariantIndex = Math.min(variantIndex, product.variants.length - 1);
-  selectedSize = "M";
+  selectedSize = sizesOf(product).includes("M") ? "M" : sizesOf(product)[0];
   selectedQuantity = 1;
   renderProductDialog();
   productDialog.showModal();
@@ -257,35 +284,36 @@ function renderProductDialog() {
   const product = selectedProduct;
   const variant = product.variants[selectedVariantIndex];
   const photoVariant = variant.image ? variant : product.variants.find((item) => item.image) || firstVariant(product);
+  const sizes = sizesOf(product);
   const colorOptions = product.variants.map((item, index) => `
-    <button class="dialog-color ${index === selectedVariantIndex ? "is-selected" : ""}" type="button" data-dialog-variant="${index}" aria-pressed="${index === selectedVariantIndex}">${item.name}</button>
+    <button class="dialog-color ${index === selectedVariantIndex ? "is-selected" : ""}" type="button" data-dialog-variant="${index}" aria-pressed="${index === selectedVariantIndex}">${escapeHtml(item.name)}</button>
   `).join("");
-  const sizeOptions = SIZES.map((size) => `<option value="${size}" ${size === selectedSize ? "selected" : ""}>${size}</option>`).join("");
+  const sizeOptions = sizes.map((size) => `<option value="${size}" ${size === selectedSize ? "selected" : ""}>${size}</option>`).join("");
   const artworkNotice = product.artworkPending
     ? `<p class="artwork-note">This design is being corrected from “Light” to “Life.” It will be available after the updated artwork is added.</p>`
     : "";
-  const previewNotice = variant.image ? "" : `<p class="preview-note">${variant.name} is available. A matching product photo will be added later; the current image is a design reference.</p>`;
+  const previewNotice = variant.image ? "" : `<p class="preview-note">${escapeHtml(variant.name)} is available. A matching product photo will be added later; the current image is a design reference.</p>`;
   const addLabel = product.artworkPending ? "Artwork update pending" : "Add to my bag";
   const sizingMessage = `Hello CrossWear, I need help choosing a size for ${product.title} (${variant.name}).`;
 
   dialogContent.innerHTML = `
-    <div class="dialog-image-panel" data-layout="${product.layout}"><img src="${photoVariant.image}" alt="${variant.alt || `Current ${photoVariant.name} mockup; selected color is ${variant.name}`}"></div>
+    <div class="dialog-image-panel" data-layout="${escapeHtml(product.layout)}"><img src="${escapeHtml(photoVariant.image)}" alt="${escapeHtml(variant.alt || `Current ${photoVariant.name} mockup; selected color is ${variant.name}`)}"></div>
     <div class="dialog-copy">
-      <p class="eyebrow">CROSSWEAR / ${product.category.toUpperCase()}</p>
-      <h2 id="dialog-title">${product.title}</h2>
-      <p class="dialog-reference">${product.reference}</p>
-      <p class="dialog-price">${formatPrice(PRICE)}</p>
-      <p class="dialog-description">${product.description}</p>
+      <p class="eyebrow">CROSSWEAR / ${escapeHtml(product.category.toUpperCase())}</p>
+      <h2 id="dialog-title">${escapeHtml(product.title)}</h2>
+      <p class="dialog-reference">${escapeHtml(product.reference)}</p>
+      <p class="dialog-price">${formatPrice(priceOf(product))}</p>
+      <p class="dialog-description">${escapeHtml(product.description)}</p>
       ${artworkNotice}${previewNotice}
-      <span class="form-label">Color · <span id="selected-color-name">${variant.name}</span></span>
+      <span class="form-label">Color · <span id="selected-color-name">${escapeHtml(variant.name)}</span></span>
       <div class="dialog-swatches">${colorOptions}</div>
       <div class="dialog-options">
         <label><span class="form-label">Size</span><select id="size-select" aria-label="Choose a size">${sizeOptions}</select></label>
         <label><span class="form-label">Qty</span><select id="quantity-select" aria-label="Choose quantity">${[1, 2, 3, 4, 5].map((qty) => `<option value="${qty}" ${qty === selectedQuantity ? "selected" : ""}>${qty}</option>`).join("")}</select></label>
       </div>
-      <details class="size-help"><summary>Need help choosing a size?</summary><p>Sizes M–3XL are available. Exact garment measurements can be added later. Message us if you’d like fit help.</p><a class="size-question-link" href="${whatsAppLink(sizingMessage)}" target="_blank" rel="noopener noreferrer">Ask about this design in WhatsApp <span aria-hidden="true">↗</span></a></details>
+      <details class="size-help"><summary>Need help choosing a size?</summary><p>Available sizes: ${listSizes(sizes)}. Exact garment measurements can be added later. Message us if you’d like fit help.</p><a class="size-question-link" href="${whatsAppLink(sizingMessage)}" target="_blank" rel="noopener noreferrer">Ask about this design in WhatsApp <span aria-hidden="true">↗</span></a></details>
       <button class="button button-dark dialog-add" type="button" id="add-to-bag" ${product.artworkPending ? "disabled" : ""}>${addLabel}<span aria-hidden="true">↗</span></button>
-      <p class="dialog-footnote">Sizes M–3XL. Kigali delivery costs extra; we’ll confirm the fee before ordering.</p>
+      <p class="dialog-footnote">Sizes: ${listSizes(sizes)}. Kigali delivery costs extra; we’ll confirm the fee before ordering.</p>
     </div>
   `;
 }
@@ -305,13 +333,12 @@ function renderBag() {
   summary.hidden = bag.length === 0;
   bagItems.innerHTML = bag.map((item, index) => `
     <article class="bag-line">
-      <img src="${item.variant.image || item.product.variants.find((variant) => variant.image)?.image || firstVariant(item.product).image}" alt="${item.variant.alt || `Current mockup; selected color is ${item.variant.name}`}">
-      <div><h3 class="bag-line-title">${item.product.title}</h3><p class="bag-line-detail">${item.variant.name} · Size ${item.size} · Qty ${item.quantity}</p><button class="remove-item" type="button" data-remove-item="${index}">Remove</button></div>
-      <p class="bag-line-price">${formatPrice(PRICE * item.quantity)}</p>
+      <img src="${escapeHtml(item.variant.image || item.product.variants.find((variant) => variant.image)?.image || firstVariant(item.product).image)}" alt="${escapeHtml(item.variant.alt || `Current mockup; selected color is ${item.variant.name}`)}">
+      <div><h3 class="bag-line-title">${escapeHtml(item.product.title)}</h3><p class="bag-line-detail">${escapeHtml(item.variant.name)} · Size ${item.size} · Qty ${item.quantity}</p><button class="remove-item" type="button" data-remove-item="${index}">Remove</button></div>
+      <p class="bag-line-price">${formatPrice(priceOf(item.product) * item.quantity)}</p>
     </article>
   `).join("");
-  const subtotal = bag.reduce((total, item) => total + PRICE * item.quantity, 0);
-  document.querySelector("#bag-subtotal").textContent = formatPrice(subtotal);
+  document.querySelector("#bag-subtotal").textContent = formatPrice(bagSubtotal());
   updateBagCount();
 }
 
@@ -415,9 +442,8 @@ document.querySelector("#clear-search").addEventListener("click", () => {
 
 document.querySelector("#checkout-button").addEventListener("click", () => {
   if (!WHATSAPP_NUMBER || bag.length === 0) return;
-  const lines = bag.map((item) => `• ${item.product.title} — ${item.variant.name}, size ${item.size}, qty ${item.quantity}: ${formatPrice(PRICE * item.quantity)}`);
-  const subtotal = bag.reduce((total, item) => total + PRICE * item.quantity, 0);
-  const message = `Hello CrossWear! I would like to order:\n${lines.join("\n")}\nSubtotal: ${formatPrice(subtotal)}\n\nName:\nPhone:\nKigali area/address:\n\nPlease confirm the delivery fee.`;
+  const lines = bag.map((item) => `• ${item.product.title} — ${item.variant.name}, size ${item.size}, qty ${item.quantity}: ${formatPrice(priceOf(item.product) * item.quantity)}`);
+  const message = `Hello CrossWear! I would like to order:\n${lines.join("\n")}\nSubtotal: ${formatPrice(bagSubtotal())}\n\nName:\nPhone:\nKigali area/address:\n\nPlease confirm the delivery fee.`;
   window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`, "_blank", "noopener,noreferrer");
 });
 
@@ -429,6 +455,49 @@ document.querySelectorAll(".size-question-link").forEach((link) => {
 renderProducts();
 updateBagCount();
 
+// Keep the page's general price and size wording in step with the designs on sale.
+function updateShopFacts() {
+  const products = PRODUCTS.filter((product) => product.active !== false);
+  if (!products.length) return;
+  const prices = products.map(priceOf);
+  const lowest = Math.min(...prices);
+  const priceText = `${lowest === Math.max(...prices) ? "" : "From "}${formatPrice(lowest)}`;
+  const sizes = SIZES.filter((size) => products.some((product) => sizesOf(product).includes(size)));
+  document.querySelectorAll("[data-shop-price]").forEach((element) => { element.textContent = priceText; });
+  document.querySelectorAll("[data-shop-sizes]").forEach((element) => { element.textContent = listSizes(sizes); });
+  document.querySelector(".size-list").innerHTML = sizes.map((size) => `<li>${size}</li>`).join("");
+}
+
+// A shopper on a slow connection may open or bag a design before the published catalog arrives.
+// Move those choices to the published design so they are never ordered at an outdated price or size.
+function refreshSelections() {
+  const current = (product) => PRODUCTS.find((item) => item.id === product.id && item.active !== false);
+  const bagged = bag.length;
+  for (let index = bag.length - 1; index >= 0; index -= 1) {
+    const item = bag[index];
+    const product = current(item.product);
+    const variant = product?.variants.find((option) => option.name === item.variant.name);
+    if (variant && sizesOf(product).includes(item.size) && !product.artworkPending) Object.assign(item, { product, variant });
+    else bag.splice(index, 1);
+  }
+  renderBag();
+  if (bag.length < bagged) showToast("Your bag was updated: a choice is no longer available");
+
+  if (!productDialog.open) return;
+  const product = current(selectedProduct);
+  if (!product) {
+    productDialog.close();
+    showToast("This design is no longer available");
+    return;
+  }
+  const colorName = selectedProduct.variants[selectedVariantIndex].name;
+  selectedSize = document.querySelector("#size-select").value;
+  selectedQuantity = Number(document.querySelector("#quantity-select").value);
+  selectedVariantIndex = Math.max(0, product.variants.findIndex((variant) => variant.name === colorName));
+  selectedProduct = product;
+  renderProductDialog();
+}
+
 async function loadPublishedCatalog() {
   try {
     const response = await fetch("/.netlify/functions/catalog", { cache: "no-store" });
@@ -436,7 +505,11 @@ async function loadPublishedCatalog() {
     const catalog = await response.json();
     if (!Array.isArray(catalog.products)) return;
     PRODUCTS.splice(0, PRODUCTS.length, ...catalog.products);
+    defaultPrice = validPrice(catalog.defaultPrice) ?? defaultPrice;
+    defaultSizes = validSizes(catalog.defaultSizes) ?? defaultSizes;
     renderProducts();
+    updateShopFacts();
+    refreshSelections();
   } catch {
     // Local previews keep using the catalog bundled with this page.
   }

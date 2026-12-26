@@ -59,7 +59,7 @@ h1, h2, h3, p { margin-top: 0; }
 .button-dark:hover:not(:disabled) { background: var(--red); }
 .button:disabled { opacity: .52; cursor: not-allowed; }
 .hero-note { margin: 28px 0 0; color: var(--muted); font-size: 10px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
-.hero-note span { padding: 0 7px; color: var(--red); }
+.hero-note span:not([data-shop-price]) { padding: 0 7px; color: var(--red); }
 .hero-art { position: relative; justify-self: end; width: min(100%, 510px); aspect-ratio: 1.06; display: grid; place-items: center; background: #e9e1d5; }
 .hero-art::before { content: ''; position: absolute; inset: 17px; border: 1px solid rgba(23,23,23,.13); }
 .hero-art img { position: relative; z-index: 1; width: 92%; height: 90%; object-fit: contain; mix-blend-mode: multiply; }
