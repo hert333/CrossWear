@@ -72,7 +72,9 @@ async function showAdmin(user) {
 }
 
 function mainImage(product) {
-  return product.variants.find(function (variant) { return variant.image; })?.image || "../public/images/brand/logo-red.png";
+  const image = product.variants.find(function (variant) { return variant.image; })?.image || "public/images/brand/logo-red.png";
+  // Catalog paths are relative to the site root, not to /admin/.
+  return new URL(image, window.location.origin).href;
 }
 
 function renderProductList() {
