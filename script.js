@@ -47,7 +47,10 @@ let PRODUCTS = [
     category: "Scripture",
     description: "A front-and-back design inspired by Romans 1:16.",
     layout: "contain",
-    variants: [{ name: "Black", hex: "#151515", image: "public/images/products/black/romans-both.png", alt: "Black Romans 1:16 T-shirt shown from the front and back" }]
+    variants: [
+      { name: "Black", hex: "#151515", image: "public/images/products/black/romans-both.png", alt: "Black Romans 1:16 T-shirt shown from the front and back" },
+      { name: "White", hex: "#fffdf8", image: "public/images/products/lifestyle/not-ashamed-romans-1-16-white.jpeg", alt: "White Romans 1:16 T-shirt worn by a model, front and back views" }
+    ]
   },
   {
     id: "saved-by-grace-alone",
@@ -102,7 +105,10 @@ let PRODUCTS = [
     category: "Faith",
     description: "A small chest print reading “God gives eternal life.”",
     layout: "contain",
-    variants: [{ name: "White", hex: "#fffdf8", image: "public/images/products/white/god-both.png", alt: "White God Gives Eternal Life T-shirt, front and back mockup" }]
+    variants: [
+      { name: "White", hex: "#fffdf8", image: "public/images/products/white/god-both.png", alt: "White God Gives Eternal Life T-shirt, front and back mockup" },
+      { name: "Black", hex: "#151515", image: "public/images/products/lifestyle/god-gives-eternal-life-black.jpeg", alt: "Black God Gives Eternal Life T-shirt worn by a model, front and back views" }
+    ]
   },
   {
     id: "follow-jesus",
@@ -145,8 +151,8 @@ let PRODUCTS = [
   }
 ];
 
-// Every color shown in the supplied charts is orderable. Individual mockups can be added later;
-// until then the current design image remains a clearly labeled reference preview.
+// Every color shown in the supplied charts is orderable. Colors without their own mockup use a
+// small preview cut from the chart (one file per color in COLOR_PREVIEWS), labeled as a preview.
 const CHART_COLORS = {
   "jesus-way-truth-life": ["White", "Black", "Beige", "Navy Blue", "Sky Blue", "Olive Green", "Gray", "Pink", "Charcoal"],
   "know-jesus-know-peace": ["Black", "White", "Navy Blue", "Beige", "Olive Green", "Gray", "Sky Blue", "Pink", "Burgundy", "Purple", "Charcoal", "Tiffany Blue"],
@@ -155,15 +161,17 @@ const CHART_COLORS = {
   "child-of-god": ["White", "Black", "Beige", "Light Blue", "Olive Green"],
   "faith-ephesians-2-8": ["White", "Black", "Beige", "Light Blue", "Olive Green"]
 };
-const EXTRA_COLORS = {
-  "not-ashamed-romans-1-16": ["White"],
-  "god-gives-eternal-life": ["Black"]
-};
+const COLOR_PREVIEWS = "public/images/products/color-previews/";
 for (const product of PRODUCTS) {
   const pictured = new Map(product.variants.map((variant) => [variant.name.toLowerCase(), variant]));
-  const names = [...(CHART_COLORS[product.id] || []), ...(EXTRA_COLORS[product.id] || [])];
+  const names = CHART_COLORS[product.id] || [];
   product.variants = [...new Set([...product.variants.map((variant) => variant.name), ...names])].map((name) =>
-    pictured.get(name.toLowerCase()) || { name, hex: COLOR_HEX[name] || "#ccc", image: null, alt: "" }
+    pictured.get(name.toLowerCase()) || {
+      name,
+      hex: COLOR_HEX[name] || "#ccc",
+      image: `${COLOR_PREVIEWS}${product.id}/${name.toLowerCase().replaceAll(" ", "-")}.webp`,
+      alt: `${name} ${product.title} T-shirt color preview`
+    }
   );
 }
 
@@ -264,7 +272,9 @@ function renderProductDialog() {
   const artworkNotice = product.artworkPending
     ? `<p class="artwork-note">This design is being corrected from “Light” to “Life.” It will be available after the updated artwork is added.</p>`
     : "";
-  const previewNotice = variant.image ? "" : `<p class="preview-note">${variant.name} is available. A matching product photo will be added later; the current image is a design reference.</p>`;
+  const previewNotice = variant.image?.startsWith(COLOR_PREVIEWS)
+    ? `<p class="preview-note">This is a color preview. Small print may look unclear here; see the main photo for the print details.</p>`
+    : variant.image ? "" : `<p class="preview-note">${variant.name} is available. A matching product photo will be added later; the current image is a design reference.</p>`;
   const addLabel = product.artworkPending ? "Artwork update pending" : "Add to my bag";
   const sizingMessage = `Hello CrossWear, I need help choosing a size for ${product.title} (${variant.name}).`;
 
