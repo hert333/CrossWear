@@ -264,6 +264,9 @@ function openProduct(id, variantIndex = 0) {
 function renderProductDialog() {
   const product = selectedProduct;
   const variant = product.variants[selectedVariantIndex];
+  const colorPreviewNotice = variant.image?.startsWith(COLOR_PREVIEWS)
+    ? `<p class="preview-note">This is a color preview. Small print may look unclear here; see the main photo for the print details.</p>`
+    : "";
   const photoVariant = variant.image ? variant : product.variants.find((item) => item.image) || firstVariant(product);
   const colorOptions = product.variants.map((item, index) => `
     <button class="dialog-color ${index === selectedVariantIndex ? "is-selected" : ""}" type="button" data-dialog-variant="${index}" aria-pressed="${index === selectedVariantIndex}">${item.name}</button>
@@ -272,9 +275,7 @@ function renderProductDialog() {
   const artworkNotice = product.artworkPending
     ? `<p class="artwork-note">This design is being corrected from “Light” to “Life.” It will be available after the updated artwork is added.</p>`
     : "";
-  const previewNotice = variant.image?.startsWith(COLOR_PREVIEWS)
-    ? `<p class="preview-note">This is a color preview. Small print may look unclear here; see the main photo for the print details.</p>`
-    : variant.image ? "" : `<p class="preview-note">${variant.name} is available. A matching product photo will be added later; the current image is a design reference.</p>`;
+  const previewNotice = variant.image ? "" : `<p class="preview-note">${variant.name} is available. A matching product photo will be added later; the current image is a design reference.</p>`;
   const addLabel = product.artworkPending ? "Artwork update pending" : "Add to my bag";
   const sizingMessage = `Hello CrossWear, I need help choosing a size for ${product.title} (${variant.name}).`;
 
@@ -286,7 +287,7 @@ function renderProductDialog() {
       <p class="dialog-reference">${product.reference}</p>
       <p class="dialog-price">${formatPrice(PRICE)}</p>
       <p class="dialog-description">${product.description}</p>
-      ${artworkNotice}${previewNotice}
+      ${artworkNotice}${colorPreviewNotice}${previewNotice}
       <span class="form-label">Color · <span id="selected-color-name">${variant.name}</span></span>
       <div class="dialog-swatches">${colorOptions}</div>
       <div class="dialog-options">
